@@ -58,10 +58,6 @@
           <div class="w-100">
             <div class="stat-label mb-2">Absent Today</div>
             <div class="stat-value text-danger mb-1" id="absentCount">{{ absent_today }}</div>
-            <div class="d-flex gap-3 small text-muted">
-              <span>Informed: <strong id="informedCount">0</strong></span>
-              <span>Uninformed: <strong id="uninformedCount">0</strong></span>
-            </div>
           </div>
           <div class="icon-shape" style="background: rgba(244, 63, 94, 0.15); color: var(--danger);">
             <i class="bi bi-x-circle text-danger"></i>
@@ -108,31 +104,14 @@
   {% endfor %}
 </ul>
 
-<!-- Attendance Analysis Graph -->
-<div class="academic-card mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <h5 class="mb-0 fw-bold">Attendance Analysis</h5>
-    <small class="text-muted">Live overview by period</small>
-  </div>
-  <div>
-    <canvas id="attendanceAnalysisChart" height="100"></canvas>
-  </div>
-</div>
-
 <!-- Main Table -->
 <div class="academic-card mb-4">
   <div class="card-header border-0 d-flex justify-content-between align-items-center py-3">
     <h5 class="mb-0 fw-bold" style="font-family: var(--font-display);">Roster - <span class="text-primary" id="tablePeriodLabel">{{ current_period }}</span></h5>
     <div class="d-flex gap-2">
-      <a href="{{ url_for('faculty.notifications') }}" id="sendAlertsBtn" class="btn btn-sm btn-outline-warning text-dark fw-bold d-flex align-items-center gap-2" style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3);">
-        <i class="bi bi-exclamation-triangle text-warning"></i> Send Alerts
-      </a>
       <button class="btn btn-sm text-dark fw-semibold d-flex align-items-center gap-2" onclick="refreshDashboard()" style="background: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.9);">
         <i class="bi bi-arrow-clockwise text-primary"></i> Refresh
       </button>
-      <a href="{{ url_for('faculty.face_recognition') }}" class="btn btn-primary btn-sm px-3 d-flex align-items-center gap-2">
-        <i class="bi bi-play-circle-fill"></i> Start Scan
-      </a>
     </div>
   </div>
   
@@ -194,8 +173,6 @@ function updateUIWithData() {
     // Update stats cards for selected period
     document.getElementById('presentCount').textContent = pData.present;
     document.getElementById('absentCount').textContent = pData.absent;
-    document.getElementById('informedCount').textContent = pData.informed;
-    document.getElementById('uninformedCount').textContent = pData.uninformed;
     document.getElementById('tablePeriodLabel').textContent = currentSelectedPeriod;
     
     // Update labels in stats if it's not the current active period
@@ -244,11 +221,6 @@ function refreshDashboard() {
             document.getElementById('totalStudents').textContent = data.total_students;
             document.getElementById('odCount').textContent = data.pending_od;
             updateUIWithData();
-      try {
-        renderAnalysisChart(globalDashboardData);
-      } catch (e) {
-        console.warn('Chart render failed', e);
-      }
       return data;
         })
         .catch(err => console.log('Dashboard refresh error:', err));
@@ -259,58 +231,4 @@ document.addEventListener('DOMContentLoaded', function() {
     startAutoRefresh();
 });
 </script>
-{% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script>
-let analysisChart = null;
-
-function renderAnalysisChart(data) {
-  if (!data || !data.periods) return;
-  const periods = Object.keys(data.periods);
-  const labels = periods;
-  const presentSeries = [];
-  const total = data.total_students || 1;
-
-  periods.forEach(p => {
-    const pData = data.periods[p] || { present: 0 };
-    const pct = Math.round((pData.present || 0) / total * 100 * 10) / 10;
-    presentSeries.push(pct);
-  });
-
-  const ctx = document.getElementById('attendanceAnalysisChart').getContext('2d');
-  if (analysisChart) {
-    analysisChart.data.labels = labels;
-    analysisChart.data.datasets[0].data = presentSeries;
-    analysisChart.update();
-    return;
-  }
-
-  analysisChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: labels,
-      datasets: [{
-        label: 'Present (%)',
-        data: presentSeries,
-        backgroundColor: 'rgba(40,167,69,0.8)'
-      }]
-    },
-    options: {
-      responsive: true,
-      interaction: { mode: 'index', intersect: false },
-      scales: {
-        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
-      },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ctx.formattedValue + '%' } }
-      }
-    }
-  });
-}
-
-// Also call after initial load
-setTimeout(() => { renderAnalysisChart(globalDashboardData); }, 1000);
-</script>
-{% endblock %}
 {% endblock %}
